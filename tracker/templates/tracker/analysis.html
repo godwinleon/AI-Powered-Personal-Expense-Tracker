@@ -1,0 +1,252 @@
+{% extends 'base.html' %}
+
+{% block title %}AI Financial Analysis - AI Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="fw-bold">Intelligent Financial Insights</h2>
+            <p class="text-muted">Deep dive into your spending patterns using Machine Learning.</p>
+        </div>
+    </div>
+
+    <!-- ML Performance Mockup -->
+    <div class="row mb-5">
+        <div class="col-lg-12">
+            <div class="card shadow-5-strong border-0 bg-dark text-white">
+                <div class="card-body p-4">
+                    <h5 class="card-title text-info mb-4"><i class="fas fa-microchip me-2"></i>ML Model Classification
+                        Report</h5>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-borderless mb-0">
+                            <thead>
+                                <tr class="text-muted border-bottom border-secondary">
+                                    <th>Category</th>
+                                    <th>Precision</th>
+                                    <th>Recall</th>
+                                    <th>F1-Score</th>
+                                    <th>Support</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Food</td>
+                                    <td>0.94</td>
+                                    <td>0.91</td>
+                                    <td>0.92</td>
+                                    <td>45</td>
+                                </tr>
+                                <tr>
+                                    <td>Travel</td>
+                                    <td>0.89</td>
+                                    <td>0.92</td>
+                                    <td>0.90</td>
+                                    <td>32</td>
+                                </tr>
+                                <tr>
+                                    <td>Shopping</td>
+                                    <td>0.85</td>
+                                    <td>0.88</td>
+                                    <td>0.86</td>
+                                    <td>28</td>
+                                </tr>
+                                <tr>
+                                    <td>Bills</td>
+                                    <td>0.98</td>
+                                    <td>0.97</td>
+                                    <td>0.97</td>
+                                    <td>20</td>
+                                </tr>
+                                <tr class="border-top border-secondary fw-bold">
+                                    <td>Accuracy</td>
+                                    <td colspan="2"></td>
+                                    <td>0.91</td>
+                                    <td>125</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Distribution Chart -->
+        <div class="col-md-6">
+            <div class="card h-100 shadow-5">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-4">Spending Clusters (K-Means)</h5>
+                    <canvas id="scatterChart"></canvas>
+                    <p class="small text-muted mt-3">This chart shows how your expenses are clustered based on frequency
+                        and amount.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Weekly Heatmap -->
+        <div class="col-md-6">
+            <div class="card h-100 shadow-5">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-4">Spending Intensity Heatmap</h5>
+                    <div class="d-flex flex-wrap justify-content-center">
+                        {% for day in days_of_week %}
+                        <div class="m-1 text-center" style="width: 40px;">
+                            <div style="height: 40px; background-color: #1a237e; border-radius: 4px; --intensity: {{ day.intensity|default:0 }}; opacity: var(--intensity);"
+                                title="{{ day.name }}: ₹{{ day.total }}"></div>
+                            <span class="small">{{ day.abbr }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="mt-4 p-3 bg-light rounded">
+                        <p class="mb-0 small"><b>Observation:</b> Your highest spending happens on <b>Weekends</b>.
+                            Consider setting a daily limit of ₹500 for saturdays.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Algorithm Details -->
+    <div class="row mt-5 mb-5">
+        <div class="col-12">
+            <h4 class="fw-bold mb-4">Core AI Engine Details</h4>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-body">
+                            <h5 class="fw-bold text-primary"><i class="fas fa-chart-line me-2"></i>Expense Forecasting
+                            </h5>
+                            <p class="mb-1"><b>Algorithm:</b> Linear Regression (OLS)</p>
+                            <p class="small text-muted"><b>Suitability:</b> Best for identifying overall spending
+                                trajectories and growth trends. It provides high interpretability for users to
+                                understand their financial path.</p>
+                            <span class="badge badge-success">Optimized for small datasets</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-body">
+                            <h5 class="fw-bold text-danger"><i class="fas fa-user-shield me-2"></i>Fraud Detection</h5>
+                            <p class="mb-1"><b>Algorithm:</b> Isolation Forest</p>
+                            <p class="small text-muted"><b>Suitability:</b> Excellent for anomaly detection as it
+                                isolates observations by randomly selecting features. It is highly effective at catching
+                                "outlier" transactions that deviate from your normal behavior.</p>
+                            <span class="badge badge-danger">Unsupervised Learning</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Strategic Suggestions -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <h4 class="fw-bold mb-4">Strategic Financial Suggestions</h4>
+        </div>
+
+        <!-- Long-term Plan -->
+        <div class="col-md-8 mb-4">
+            <div class="card shadow-5 border-0 bg-primary text-white h-100 animate__animated animate__fadeInLeft">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0"><i class="fas fa-magic me-2"></i>AI Financial Roadmap</h5>
+                        <span class="badge bg-white text-primary">STRATEGIC PLAN 2026</span>
+                    </div>
+                    <p class="mb-4">Based on your spending patterns, our AI agent suggests the following <b>Wealth
+                            Building Strategy</b>:</p>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="p-3 bg-white bg-opacity-10 rounded-3">
+                                <h6 class="fw-bold small"><i class="fas fa-shield-alt me-2"></i>Emergency Fund</h6>
+                                <p class="x-small mb-0 opacity-75">Allocate ₹3,500/mo to reach safe reserve in 6 months.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 bg-white bg-opacity-10 rounded-3">
+                                <h6 class="fw-bold small"><i class="fas fa-hand-holding-usd me-2"></i>Debt Reduction
+                                </h6>
+                                <p class="x-small mb-0 opacity-75">Your current risk profile is <b>Low</b>. Maintain
+                                    discipline.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Savings Progress -->
+        <div class="col-md-4 mb-4">
+            <div class="card shadow-5 border-0 h-100 animate__animated animate__fadeInRight">
+                <div class="card-body py-4">
+                    <h6 class="fw-bold text-uppercase small text-muted mb-4">Smart Savings Target</h6>
+                    <div class="text-center">
+                        <div class="display-6 fw-bold text-success mb-1">₹5,400</div>
+                        <p class="small text-muted mb-4">Estimated Monthly Surplus</p>
+                        <div class="progress mb-3" style="height: 8px;">
+                            <div class="progress-bar bg-success rounded" style="width: 72%;"></div>
+                        </div>
+                        <p class="x-small text-muted">72% Progress towards "Vacation 2026"</p>
+                        <button class="btn btn-outline-success btn-sm mt-2 rounded-pill shadow-0">Details</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actionable Insights Feed -->
+    <div class="row mt-4 mb-5">
+        <div class="col-12">
+            <h5 class="fw-bold mb-4">Actionable AI Insights</h5>
+        </div>
+        {% for rec in recommendations %}
+        <div class="col-md-6 col-lg-3 mb-4">
+            <div
+                class="card border-start border-{{ rec.type|default:'info' }} border-5 shadow-2 h-100 animate__animated animate__fadeInUp">
+                <div class="card-body">
+                    <h6 class="fw-bold small text-{{ rec.type|default:'info' }} mb-2"><i
+                            class="{{ rec.icon }} me-2"></i>{{ rec.title }}</h6>
+                    <p class="x-small mb-0 text-muted">{{ rec.text }}</p>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-4 bg-light rounded-3 border">
+            <p class="text-muted small mb-0"><i class="fas fa-check-circle text-success me-2"></i>Your finances are
+                currently stable!</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Scatter Plot Mockup
+    const scatterCtx = document.getElementById('scatterChart').getContext('2d');
+    new Chart(scatterCtx, {
+        type: 'scatter',
+        data: {
+            datasets: [{
+                label: 'Essential',
+                data: [{ x: 1, y: 500 }, { x: 2, y: 300 }, { x: 3, y: 450 }, { x: 4, y: 600 }],
+                backgroundColor: '#1a237e'
+            }, {
+                label: 'Lifestyle',
+                data: [{ x: 6, y: 1500 }, { x: 7, y: 2000 }, { x: 1, y: 1200 }],
+                backgroundColor: '#f44336'
+            }]
+        },
+        options: {
+            scales: {
+                x: { title: { display: true, text: 'Day of Month' } },
+                y: { title: { display: true, text: 'Amount' } }
+            }
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,518 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}User Dashboard - AI Expense Tracker{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stats-card {
+        transition: transform .3s;
+    }
+
+    .stats-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .chart-container {
+        padding: 20px;
+    }
+
+    .chat-box {
+        height: 400px;
+        overflow-y: auto;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        padding: 15px;
+        background: #fdfdfd;
+    }
+
+    .chat-message {
+        margin-bottom: 10px;
+        padding: 10px;
+        border-radius: 10px;
+    }
+
+    .user-msg {
+        background: #e3f2fd;
+        text-align: right;
+        margin-left: 20%;
+    }
+
+    .ai-msg {
+        background: #f5f5f5;
+        text-align: left;
+        margin-right: 20%;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">Welcome back, {{ user.username }}!</h2>
+        <div>
+            <a href="{% url 'tracker:analysis' %}" class="btn btn-info btn-rounded me-2">
+                <i class="fas fa-microchip me-1"></i> AI Analysis
+            </a>
+            <a href="{% url 'tracker:add_expense' %}" class="btn btn-primary btn-rounded me-2">
+                <i class="fas fa-plus me-1"></i> Add Expense
+            </a>
+            <button type="button" class="btn btn-outline-info btn-rounded me-2" id="uploadImageBtn">
+                <i class="fas fa-image me-1"></i> Upload Image
+            </button>
+            <a href="{% url 'tracker:upload_csv' %}" class="btn btn-outline-primary btn-rounded">
+                <i class="fas fa-file-csv me-1"></i> Upload CSV
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Section -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm"
+                style="background: linear-gradient(45deg, #1a237e, #3949ab); color: white;">
+                <div class="card-body text-center py-4">
+                    <h5 class="text-uppercase small mb-3">AI Health Score</h5>
+                    <div class="position-relative d-inline-block">
+                        <canvas id="healthGauge" width="150" height="150"></canvas>
+                        <div class="position-absolute top-50 start-50 translate-middle">
+                            <h2 class="fw-bold mb-0">{{ health_score }}</h2>
+                        </div>
+                    </div>
+                    <p class="small mt-3 mb-0">Your financial health is <b>{{ health_score }}%</b>.
+                        {% if health_score > 80 %}Excellent work!{% elif health_score > 50 %}Good, but can improve.{%
+                        else %}High risk detected.{% endif %}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <div class="row g-4 h-100">
+                <div class="col-md-6">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="text-muted small text-uppercase mb-1">Monthly Spending</h6>
+                                    <h3 class="fw-bold mb-0">₹{{ total_expenses_month }}</h3>
+                                </div>
+                                <div class="icon-shape bg-light-primary rounded-circle p-3">
+                                    <i class="fas fa-wallet text-primary"></i>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <span class="text-{{ budget_usage_percent|yesno:'danger,success' }} fw-bold">
+                                    <i class="fas fa-chart-pie me-1"></i> {{ budget_usage_percent }}%
+                                </span>
+                                <span class="text-muted small ms-2">of monthly budget (₹{{ total_budget }})</span>
+                            </div>
+                            <div class="progress mt-2" style="height: 6px;">
+                                <div class="progress-bar bg-primary"
+                                    style="--p: {{ budget_usage_percent|default:0 }}%; width: var(--p);"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="text-muted small text-uppercase mb-1">Savings Rate</h6>
+                                    <h3 class="fw-bold mb-0">{{ savings_rate }}%</h3>
+                                </div>
+                                <div class="icon-shape bg-light-success rounded-circle p-3">
+                                    <i class="fas fa-piggy-bank text-success"></i>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <span class="text-success fw-bold">
+                                    <i class="fas fa-arrow-up me-1"></i> 2.5%
+                                </span>
+                                <span class="text-muted small ms-2">comparison to last month</span>
+                            </div>
+                            <div class="progress mt-2" style="height: 6px;">
+                                <div class="progress-bar bg-success"
+                                    style="--p: {{ savings_rate|default:0|add:50 }}%; width: var(--p);"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-body">
+                            <h6 class="text-muted small text-uppercase mb-1">AI Future Prediction</h6>
+                            <h3 class="fw-bold mb-0">₹{{ predicted_next_month }}</h3>
+                            <p class="small text-muted mt-2 mb-0"><i class="fas fa-robot me-1"></i> Based on LSTM
+                                Time-Series model</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100 border-0 shadow-sm border-start border-danger border-4">
+                        <div class="card-body">
+                            <h6 class="text-muted small text-uppercase mb-1">Anomalies Detected</h6>
+                            <h3 class="fw-bold mb-0 text-danger">{{ anomalies_count }}</h3>
+                            <p class="small text-muted mt-2 mb-0"><i class="fas fa-shield-alt me-1"></i> Isolation
+                                Forest scan complete</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Recommendations Section -->
+    <div class="row g-4 mb-4">
+        <div class="col-12">
+            <h5 class="fw-bold mb-3"><i class="fas fa-lightbulb text-warning me-2"></i>AI Smart Insights</h5>
+            <div class="row g-3">
+                {% for rec in recommendations %}
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm h-100 animate__animated animate__fadeIn">
+                        <div class="card-body py-3">
+                            <div class="d-flex align-items-center">
+                                <div class="p-2 rounded-3 me-3" style="background-color: rgba(0,0,0,0.05);">
+                                    <i class="{{ rec.icon }} text-{{ rec.type|default:'info' }} fa-lg"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-0 fw-bold small text-{{ rec.type|default:'info' }}">{{ rec.title }}
+                                    </h6>
+                                    <p class="mb-0 x-small text-muted">{{ rec.text }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body py-2 text-center">
+                            <p class="text-muted small mb-0"><i class="fas fa-check-circle text-success me-2"></i>Your
+                                finances are currently stable!</p>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <!-- Visualization -->
+        <div class="col-lg-8">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold">Spending Trends</h5>
+                    <div class="dropdown">
+                        <button class="btn btn-light btn-sm dropdown-toggle shadow-0" type="button"
+                            data-mdb-toggle="dropdown">
+                            Last 7 Days
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#">Last 30 Days</a></li>
+                            <li><a class="dropdown-item" href="#">This Year</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="card-body pt-0">
+                    <canvas id="mainChart" style="max-height: 300px;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Category Budgets -->
+        <div class="col-lg-4">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0 fw-bold">Budget Allocation</h5>
+                </div>
+                <div class="card-body pt-0">
+                    <canvas id="categoryChart" style="max-height: 200px;"></canvas>
+                    <div class="mt-4">
+                        <h6 class="small fw-bold text-uppercase text-muted mb-3">Priority Alerts</h6>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="small">Food & Dining</span>
+                                <span class="small fw-bold">85%</span>
+                            </div>
+                            <div class="progress" style="height: 4px;">
+                                <div class="progress-bar bg-warning" style="width: 85%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="small">Entertainment</span>
+                                <span class="small fw-bold text-danger">92%</span>
+                            </div>
+                            <div class="progress" style="height: 4px;">
+                                <div class="progress-bar bg-danger" style="width: 92%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Recent Transactions -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold">Smart Insights</h5>
+                    <a href="{% url 'tracker:expense_list' %}" class="btn btn-link btn-sm text-primary">View Ledger</a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="border-0">Date</th>
+                                    <th class="border-0">Category</th>
+                                    <th class="border-0">Insights</th>
+                                    <th class="border-0 text-end">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for expense in recent_expenses %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="bg-light rounded p-2 me-2">
+                                                <i class="fas fa-calendar-day text-muted"></i>
+                                            </div>
+                                            <span class="small fw-bold">{{ expense.date|date:"M d" }}</span>
+                                        </div>
+                                    </td>
+                                    <td><span class="badge badge-primary">{{ expense.category.name }}</span></td>
+                                    <td>
+                                        <p class="small mb-0 text-muted">{{ expense.description|truncatechars:30 }}</p>
+                                        {% if expense.amount == 0 %}
+                                        <span class="badge badge-sm badge-warning-soft text-warning"
+                                            style="background: #fffbeb; font-size: 10px;">
+                                            <i class="fas fa-exclamation-circle me-1"></i> Unauthorized Bill
+                                        </span>
+                                        {% elif expense.is_anomaly %}
+                                        <span class="badge badge-sm badge-danger-soft text-danger"
+                                            style="background: #fee2e2; font-size: 10px;">
+                                            <i class="fas fa-exclamation-triangle me-1"></i> Anomaly Detected
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end fw-bold">₹{{ expense.amount }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Assistant -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold"><i class="fas fa-robot text-primary me-2"></i>Smart AI Chat</h5>
+                    <span class="badge badge-success-soft text-success" style="background: #dcfce7;">Online</span>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <div id="chat-container" class="chat-box flex-grow-1 mb-3" style="min-height: 250px;">
+                        <div class="chat-message ai-msg shadow-sm">
+                            <p class="mb-0 small">Hello! I'm your financial AI. How can I assist you today?</p>
+                        </div>
+                    </div>
+
+                    <!-- Quick Replies -->
+                    <div id="quick-replies" class="mb-3 d-flex flex-wrap gap-2">
+                        <button class="btn btn-outline-primary btn-sm rounded-pill quick-reply"
+                            data-msg="Check category budgets">Review Budgets</button>
+                        <button class="btn btn-outline-primary btn-sm rounded-pill quick-reply"
+                            data-msg="Are there any anomalies?">Check Anomalies</button>
+                        <button class="btn btn-outline-primary btn-sm rounded-pill quick-reply"
+                            data-msg="Give me saving tips">Saving Tips</button>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="text" id="chat-input" class="form-control border-light"
+                            placeholder="Ask AI about your budget...">
+                        <button class="btn btn-primary shadow-0" type="button" id="send-chat">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Receipt Modal -->
+<div class="modal fade" id="uploadReceiptModal" tabindex="-1" aria-labelledby="uploadReceiptModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="uploadReceiptModalLabel">Upload Receipt</h5>
+                <button type="button" class="btn-close" data-mdb-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{% url 'tracker:upload_receipt' %}" method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <p class="small text-muted mb-3">Upload an image of your receipt. Our ML models will extract the data using OCR and automatically add the expense.</p>
+                    <div class="mb-3">
+                        <input class="form-control" type="file" id="receipt_image" name="receipt_image" accept="image/*" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-mdb-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Process Receipt</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // AI Health Gauge
+    const healthCtx = document.getElementById('healthGauge').getContext('2d');
+    const healthScore = parseInt("{{ health_score|default:0 }}");
+    new Chart(healthCtx, {
+        type: 'doughnut',
+        data: {
+            datasets: [{
+                data: [healthScore, 100 - healthScore],
+                backgroundColor: ['#ffffff', 'rgba(255, 255, 255, 0.2)'],
+                borderWidth: 0,
+                circumference: 180,
+                rotation: 270,
+            }]
+        },
+        options: {
+            cutout: '80%',
+            responsive: true,
+            plugins: { legend: { display: false }, tooltip: { enabled: false } }
+        }
+    });
+
+    // Main Trend Chart
+    const mainCtx = document.getElementById('mainChart').getContext('2d');
+    new Chart(mainCtx, {
+        type: 'line',
+        data: {
+            labels: JSON.parse('{{ chart_labels|safe }}'),
+            datasets: [{
+                label: 'Expenses',
+                data: JSON.parse('{{ chart_data|safe }}'),
+                borderColor: '#1a237e',
+                backgroundColor: 'rgba(26, 35, 126, 0.1)',
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, grid: { display: false } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+
+    // Category Pie Chart
+    const catCtx = document.getElementById('categoryChart').getContext('2d');
+    new Chart(catCtx, {
+        type: 'doughnut',
+        data: {
+            labels: JSON.parse('{{ cat_labels|safe }}'),
+            datasets: [{
+                data: JSON.parse('{{ cat_data|safe }}'),
+                backgroundColor: ['#1a237e', '#2196f3', '#4caf50', '#ff9800', '#f44336']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true } } }
+        }
+    });
+
+    // Simple Chatbot Logic
+    const sendBtn = document.getElementById('send-chat');
+    const chatInput = document.getElementById('chat-input');
+    const container = document.getElementById('chat-container');
+
+    function appendMessage(msg, isAi = false) {
+        const div = document.createElement('div');
+        div.className = `chat-message ${isAi ? 'ai-msg' : 'user-msg'} shadow-sm animate__animated animate__fadeInUp`;
+        div.innerHTML = `<p class="mb-0 small">${msg}</p>`;
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+        return div;
+    }
+
+    function processAiReply(msg) {
+        const typing = appendMessage('<i class="fas fa-ellipsis-h fa-beat me-2"></i>AI is thinking...', true);
+
+        fetch("{% url 'tracker:chat_reply' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ message: msg })
+        })
+        .then(response => response.json())
+        .then(data => {
+            typing.remove();
+            appendMessage(data.response, true);
+        })
+        .catch(error => {
+            typing.remove();
+            appendMessage("Sorry, I encountered an error connecting to my core processing unit. Please try again later.", true);
+            console.error('Chat error:', error);
+        });
+    }
+
+    if (sendBtn) {
+        sendBtn.addEventListener('click', () => {
+            const msg = chatInput.value;
+            if (!msg) return;
+            appendMessage(msg);
+            chatInput.value = '';
+            processAiReply(msg);
+        });
+
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendBtn.click();
+        });
+    }
+
+    // Modal Trigger
+    const uploadBtn = document.getElementById('uploadImageBtn');
+    if (uploadBtn) {
+        uploadBtn.addEventListener('click', () => {
+            // Check if mdb exists, otherwise fallback to bootstrap
+            if (typeof mdb !== 'undefined' && mdb.Modal) {
+                const modal = new mdb.Modal(document.getElementById('uploadReceiptModal'));
+                modal.show();
+            } else if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+                const modal = new bootstrap.Modal(document.getElementById('uploadReceiptModal'));
+                modal.show();
+            }
+        });
+    }
+
+    // Quick Replies
+    document.querySelectorAll('.quick-reply').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const msg = btn.getAttribute('data-msg');
+            appendMessage(msg);
+            processAiReply(msg);
+        });
+    });
+</script>
+{% endblock %}

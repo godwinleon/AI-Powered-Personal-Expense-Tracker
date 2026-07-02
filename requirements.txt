@@ -1,0 +1,15 @@
+django
+pandas
+numpy
+scikit-learn
+tensorflow
+matplotlib
+seaborn
+django-crispy-forms
+crispy-bootstrap5
+openpyxl
+reportlab
+python-dotenv
+opencv-python
+pytesseract
+Pillow

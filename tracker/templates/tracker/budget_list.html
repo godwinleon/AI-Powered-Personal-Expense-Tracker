@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+
+{% block title %}My Budgets - AI Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-0">Financial Goals</h2>
+            <p class="text-muted">Manage your spending limits and savings plans.</p>
+        </div>
+        <a href="{% url 'tracker:add_budget' %}" class="btn btn-primary btn-rounded shadow-0">
+            <i class="fas fa-plus me-2"></i>Set New Budget
+        </a>
+    </div>
+
+    <div class="row g-4">
+        {% for budget in budgets %}
+        <div class="col-md-4">
+            <div
+                class="card h-100 shadow-sm border-0 border-top border-primary border-4 animate__animated animate__fadeInUp">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="badge badge-primary">{{ budget.category.name|default:"Overall" }}</span>
+                        <span class="text-muted small">{{ budget.get_month_display }} {{ budget.year }}</span>
+                    </div>
+                    <h3 class="fw-bold mb-1">₹{{ budget.limit }}</h3>
+                    <p class="text-muted small">Total Allocation</p>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between small mb-2">
+                        <span>Status</span>
+                        <span class="fw-bold text-success">Active</span>
+                    </div>
+                    <div class="d-flex gap-2 mt-3">
+                        <button class="btn btn-outline-primary btn-sm flex-grow-1 shadow-0">Edit Plan</button>
+                        <a href="{% url 'tracker:delete_budget' budget.pk %}"
+                            class="btn btn-outline-danger btn-sm shadow-0"
+                            onclick="return confirm('Delete this budget plan?')">
+                            <i class="fas fa-trash"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5">
+            <div class="card p-5 shadow-sm border-0">
+                <i class="fas fa-piggy-bank fa-4x text-muted mb-4"></i>
+                <h4 class="fw-bold">No Budgets Set Yet</h4>
+                <p class="text-muted mb-4">Start your financial journey by setting your first spending limit.</p>
+                <a href="{% url 'tracker:add_budget' %}" class="btn btn-primary btn-lg btn-rounded shadow-0 px-5">Get
+                    Started</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
